@@ -1854,7 +1854,7 @@ hyphens: auto;
   font-family: 'Press Start 2P', monospace;
   font-size: 7px;
   color: var(--muted);
-  /* min-width et non width : le classement descend jusqu'à #493, qui déborderait. */
+  /* min-width et non width : le classement descend jusqu'à #649, qui déborderait. */
   min-width: 22px;
   white-space: nowrap;
   flex-shrink: 0;
@@ -2003,8 +2003,9 @@ hyphens: auto;
 .rank-tab-btn.active { color: var(--gold); background: rgba(240,208,80,0.1); }
 
 @media (max-width: 720px) {
-  .rank-tab { width: 100%; justify-content: center; }
-  .rank-tab-btn { flex: 1; padding-left: 8px; padding-right: 8px; }
+  /* Six boutons : marges serrées pour tenir sur une ligne, repli en dessous de 360px. */
+  .rank-tab { width: 100%; justify-content: center; flex-wrap: wrap; gap: 2px; }
+  .rank-tab-btn { flex: 1; padding-left: 3px; padding-right: 3px; }
   .stats-section-head { align-items: flex-start; flex-direction: column; }
 }
 
@@ -2301,4 +2302,256 @@ hyphens: auto;
   .calc-row { grid-template-columns: 1fr auto; padding: 10px 12px; }
   .calc-row-label { grid-column: 1 / -1; }
   .calc-row-pct { min-width: 0; }
+}
+
+
+/* ════════════════════════════════════════════════
+   MOBILE
+   ────────────────────────────────────────────────
+   En dernier, pour l'emporter sur les réglages plus haut sans monter en spécificité.
+   Deux seuils : 1100px pour le menu (six onglets ne tiennent plus), 768px pour le
+   reste. Ce dernier est recopié dans pokedex.js (mobileFiltersQuery).
+════════════════════════════════════════════════ */
+[data-gen5][hidden] { display: none; }
+
+/* Sur ordinateur : la liste s'efface du calcul, les onglets restent enfants de la nav. */
+.header-nav-list { display: contents; }
+.nav-menu-btn,
+.nav-btn.nav-logout,
+.filters-toggle { display: none; }
+
+@media (max-width: 1100px) {
+  .header { padding: 0 16px; }
+  .header-nav { justify-content: flex-start; margin: 0; gap: 8px; min-width: 0; }
+  .header-username,
+  .btn-logout { display: none; }
+
+  .nav-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 14px;
+    background: rgba(240,208,80,0.06);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--gold);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    cursor: pointer;
+  }
+  .nav-menu-icon,
+  .nav-menu-icon::before,
+  .nav-menu-icon::after {
+    display: block;
+    width: 16px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  .nav-menu-icon { position: relative; flex-shrink: 0; }
+  .nav-menu-icon::before,
+  .nav-menu-icon::after { content: ''; position: absolute; left: 0; }
+  .nav-menu-icon::before { top: -5px; }
+  .nav-menu-icon::after  { top: 5px; }
+
+  /* Reste dans l'en-tête : c'est le seul signe qu'on regarde un autre dresseur. */
+  .nav-btn#back-to-me-btn {
+    order: 1;
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+  }
+  .nav-menu-btn,
+  .header-user { flex-shrink: 0; }
+
+  .header-nav-list {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 12px 12px;
+    max-height: calc(100vh - 56px);
+    overflow-y: auto;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 24px 48px rgba(0,0,0,0.6);
+  }
+  .header-nav-list.open { display: flex; }
+  .header-nav-list .nav-btn {
+    display: block;
+    min-height: 48px;
+    padding: 0 16px;
+    font-size: 11px;
+    text-align: left;
+    color: var(--text);
+  }
+  .header-nav-list .nav-btn.active { color: var(--gold); }
+  .header-nav-list .nav-logout {
+    margin-top: 8px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  :root { --header-height: 56px; }
+
+  /* ── Connexion ── */
+  .btn-twitch { line-height: 1.6; padding: 14px 24px; }
+  .pokeball-deco { margin-bottom: 32px; }
+  .landing-sub { margin-bottom: 40px; }
+  .landing-stats { gap: 20px; margin-top: 40px; }
+
+  /* ── Onglets et progression ── */
+  .pokedex-view-toggle { padding: 12px 16px; }
+  .toggle-btn { flex: 1 1 40%; min-height: 44px; padding: 8px 10px; font-size: 14px; }
+  .progress-count { font-size: 10px; }
+  .progress-toggle { width: 40px; height: 40px; padding: 0; justify-content: center; }
+  .progress-toggle span { display: none; }
+  .generation-progress-head span,
+  .generation-progress-head strong,
+  .generation-title-main span { font-size: 10px; }
+
+  /* ── Filtres : recherche et bouton toujours visibles, le reste replié ──
+     Les rangées s'effacent (display: contents) pour que tous les boutons partagent
+     une même grille souple ; leurs ::before servent de titres. */
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 16px;
+    max-height: calc(100vh - var(--header-height));
+    overflow-y: auto;
+  }
+  .filters-inner { display: contents; }
+  .filters .filter-search {
+    order: -2;
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+  }
+  .filters-toggle {
+    order: -1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--gold);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .filters-toggle[aria-expanded="true"] { background: rgba(240,208,80,0.12); border-color: var(--gold); }
+  .filters-toggle-count {
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--gold);
+    color: var(--bg);
+    font-size: 12px;
+    line-height: 20px;
+    text-align: center;
+  }
+  .filters-toggle-count[hidden] { display: none; }
+
+  .filters:not(.open) .generation-filters,
+  .filters:not(.open) .filter-btn,
+  .filters:not(.open) .filters-inner::before { display: none; }
+  .filters .filter-sep { display: none; }
+
+  .filters-inner::before,
+  .generation-filter-label {
+    flex: 0 0 100%;
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .filters-inner::before { content: 'Statut et rareté'; }
+  .filters-variant::before { content: 'Variante'; }
+  .filters .generation-filters { flex: 0 0 100%; padding: 0; border: 0; background: none; }
+  .filter-btn,
+  .gen-filter-btn { min-height: 40px; padding: 0 14px; font-size: 13px; }
+
+  /* ── Cartes ── */
+  .poke-number { font-size: 10px; letter-spacing: 0; }
+  .poke-name { font-size: 12px; }
+  .poke-date,
+  .community-first-trainer { font-size: 11px; }
+
+  /* ── Fiche ── */
+  .modal-overlay { padding: 16px; }
+  .modal { width: 100%; max-width: 420px; padding: 28px 20px 24px; }
+  .modal.details-open { max-width: 100%; }
+  .modal-close { top: 8px; right: 8px; width: 44px; height: 44px; }
+  .modal-details-toggle { display: flex; width: fit-content; margin: 16px auto 0; min-height: 40px; padding: 0 18px; font-size: 13px; }
+  .poke-detail-variant,
+  .modal-not-captured { font-size: 10px; }
+
+  /* ── Pastilles des stats, classements et calculateur ──
+     La police pixel est trop large pour une taille lisible à six par ligne. */
+  .sdash-gen-tabs,
+  .rank-tab { flex-wrap: wrap; border-radius: 14px; }
+  .sdash-gen-tab,
+  .rank-tab-btn {
+    min-height: 38px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .sdash-gen-tab { padding: 0 11px; }
+  .rank-tab-btn { padding: 0 3px; }
+
+  /* minmax(0, …) : sans lui, une ligne insécable élargit le panneau au-delà de l'écran. */
+  .sdash-row-2 { grid-template-columns: minmax(0, 1fr); }
+  .sdash-filter-cog { width: 40px; height: 40px; margin: -8px -6px -8px 0; font-size: 18px; }
+  .sdash-panel-title,
+  .ranking-title { font-size: 11px; }
+  .sdash-filter-group { width: 100%; }
+  .sdash-filter-label,
+  .sdash-rarity-name,
+  .sdash-top-rank,
+  .sdash-top-val,
+  .sdash-gen-label strong,
+  .rank-pos,
+  .rank-value,
+  .admin-user-score,
+  .calc-label,
+  .stats-empty,
+  .stats-loading { font-size: 10px; }
+  .sdash-top-name { flex: 0 1 auto; font-size: 13px; }
+  .sdash-top-row .sdash-bar-inline { min-width: 24px; }
+  .rank-pos { width: 34px; }
+  .podium-score { font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700; }
+  .throw-trainer-me { min-height: 40px; }
+  .throw-trainer-option { min-height: 44px; }
+
+  .stats-page,
+  .admin-page { margin-top: 20px; padding-left: 16px; padding-right: 16px; }
+  .ranking-section { padding: 20px 14px; }
+  .admin-user-row { grid-template-columns: minmax(0, 1fr) auto; min-height: 48px; }
+  .admin-user-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .admin-user-login { display: none; }
+
+  /* Sous 16px, iOS zoome sur la page dès qu'un champ prend le focus. */
+  .filter-search,
+  .throw-trainer-search,
+  .admin-search,
+  .calc-select { min-height: 44px; font-size: 16px; }
 }

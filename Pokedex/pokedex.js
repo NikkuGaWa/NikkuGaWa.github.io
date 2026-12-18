@@ -93,6 +93,14 @@ const MEGA_EVOLUTIONS = {
   478: { slug: 'froslass-mega', nom: 'Méga-Momartik' },
   485: { slug: 'heatran-mega', nom: 'Méga-Heatran' },
   491: { slug: 'darkrai-mega', nom: 'Méga-Darkrai' },
+  500: { slug: 'emboar-mega', nom: 'Méga-Roitiflam' },
+  530: { slug: 'excadrill-mega', nom: 'Méga-Minotaupe' },
+  531: { slug: 'audino-mega', nom: 'Méga-Nanméouïe' },
+  545: { slug: 'scolipede-mega', nom: 'Méga-Brutapode' },
+  560: { slug: 'scrafty-mega', nom: 'Méga-Baggaïd' },
+  604: { slug: 'eelektross-mega', nom: 'Méga-Ohmassacre' },
+  609: { slug: 'chandelure-mega', nom: 'Méga-Lugulabre' },
+  623: { slug: 'golurk-mega', nom: 'Méga-Golemastoc' },
 };
 
 const megaSpriteCache = {};
@@ -195,6 +203,39 @@ TIERS_DEF.legendaire.push(
   480,481,482,483,484,485,486,487,488,
 );
 
+/* ── Gen 5 ajoutée dans chaque tier ── */
+TIERS_DEF.commun.push(
+  504,505,506,507,509,519,520,521,522,523,
+  524,527,529,532,535,536,541,550,554,557,
+  562,563,568,574,577,580,585,586,590,591,
+  592,594,597,599,605,613,618,619,624,626,
+  627,629,
+);
+TIERS_DEF.peuCommun.push(
+  508,510,511,513,515,517,525,528,530,533,
+  537,538,539,540,543,546,548,551,555,556,
+  558,559,560,561,569,570,572,575,578,581,
+  582,583,588,593,595,596,598,600,602,606,
+  610,614,616,620,622,625,628,630,631,632,
+  633,
+);
+TIERS_DEF.rare.push(
+  495,496,498,499,501,502,512,514,516,518,
+  526,534,542,544,547,549,552,564,566,573,
+  576,579,584,587,589,601,603,607,608,611,
+  615,617,621,623,634,636,
+);
+TIERS_DEF.epique.push(
+  497,500,503,531,545,553,565,567,571,604,
+  609,612,635,637,
+);
+TIERS_DEF.fabuleux.push(
+  494,647,648,649,
+);
+TIERS_DEF.legendaire.push(
+  638,639,640,641,642,643,644,645,646,
+);
+
 /* ── Palier « Arceus » ── */
 TIERS_DEF.arceus = [493];
 
@@ -225,7 +266,7 @@ const UNOWN_FORMS = [
   { slug: 'unown-question',    label: '?' },
 ];
 
-// Jeu HOME : le seul complet par forme (Zarbi, formes cosmétiques de Gen 4).
+// Jeu HOME : le seul complet par forme (Zarbi, formes cosmétiques).
 const HOME_SPRITE_BASE  = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/';
 const HOME_SPRITE_SHINY = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/shiny/';
 
@@ -234,6 +275,8 @@ const HOME_SPRITE_SHINY = 'https://raw.githubusercontent.com/PokeAPI/sprites/mas
 ════════════════════════════════════════════════ */
 // Copie locale du registre de l'overlay. Ajouter une espèce = une entrée ici.
 // artId = l'id de variante PokeAPI qui porte l'official-artwork de la forme.
+// chance = taux de la forme au spawn (cf. pickForm() de l'overlay), lu par le calculateur ;
+// sans chance, les formes se partagent le reste à parts égales.
 const POKEMON_FORMS = {
   351: [
     { slug: 'castform',       nom: 'Morphéo',              artId: 351 },
@@ -286,20 +329,79 @@ const POKEMON_FORMS = {
   ],
   483: [
     { slug: 'dialga',        nom: 'Dialga',                  artId: 483 },
-    { slug: 'dialga-origin', nom: 'Dialga Forme Originelle', artId: 10245 },
+    { slug: 'dialga-origin', nom: 'Dialga Forme Originelle', artId: 10245, chance: 0.10 },
   ],
   484: [
     { slug: 'palkia',        nom: 'Palkia',                  artId: 484 },
-    { slug: 'palkia-origin', nom: 'Palkia Forme Originelle', artId: 10246 },
+    { slug: 'palkia-origin', nom: 'Palkia Forme Originelle', artId: 10246, chance: 0.10 },
   ],
   // Giratina n'a pas de « base » : ses deux formes sont nommées.
   487: [
     { slug: 'giratina-altered', nom: 'Giratina Forme Alternative', artId: 487 },
-    { slug: 'giratina-origin',  nom: 'Giratina Forme Originelle',  artId: 10007 },
+    { slug: 'giratina-origin',  nom: 'Giratina Forme Originelle',  artId: 10007, chance: 0.10 },
   ],
   492: [
     { slug: 'shaymin-land', nom: 'Shaymin Forme Terrestre', artId: 492 },
-    { slug: 'shaymin-sky',  nom: 'Shaymin Forme Céleste',   artId: 10006 },
+    { slug: 'shaymin-sky',  nom: 'Shaymin Forme Céleste',   artId: 10006, chance: 0.10 },
+  ],
+
+  /* ── Gen 5 ──
+     Hors formes régionales, Gigamax, et modules de Genesect : presque identiques à l'œil. */
+  550: [
+    { slug: 'basculin-red-striped', nom: 'Bargantua Rouge', artId: 550 },
+    { slug: 'basculin-blue-striped', nom: 'Bargantua Bleu', artId: 10016 },
+    { slug: 'basculin-white-striped', nom: 'Bargantua Blanc', artId: 10247 },
+  ],
+  555: [
+    { slug: 'darmanitan-standard', nom: 'Darumacho Normal', artId: 555 },
+    { slug: 'darmanitan-zen', nom: 'Darumacho Transe', artId: 10017, chance: 0.10 },
+  ],
+  // Cosmétiques : les saisons partagent l'id de l'espèce, seul HOME les distingue.
+  585: [
+    { slug: 'deerling-spring', nom: 'Vivaldaim Printemps', home: '585-spring' },
+    { slug: 'deerling-summer', nom: 'Vivaldaim Été', home: '585-summer' },
+    { slug: 'deerling-autumn', nom: 'Vivaldaim Automne', home: '585-autumn' },
+    { slug: 'deerling-winter', nom: 'Vivaldaim Hiver', home: '585-winter' },
+  ],
+  586: [
+    { slug: 'sawsbuck-spring', nom: 'Haydaim Printemps', home: '586-spring' },
+    { slug: 'sawsbuck-summer', nom: 'Haydaim Été', home: '586-summer' },
+    { slug: 'sawsbuck-autumn', nom: 'Haydaim Automne', home: '586-autumn' },
+    { slug: 'sawsbuck-winter', nom: 'Haydaim Hiver', home: '586-winter' },
+  ],
+  // HOME range les femelles dans un sous-dossier ; le mâle est le fichier de l'espèce.
+  592: [
+    { slug: 'frillish-male', nom: 'Viskuse Mâle', home: '592' },
+    { slug: 'frillish-female', nom: 'Viskuse Femelle', home: 'female/592' },
+  ],
+  593: [
+    { slug: 'jellicent-male', nom: 'Moyade Mâle', home: '593' },
+    { slug: 'jellicent-female', nom: 'Moyade Femelle', home: 'female/593' },
+  ],
+  641: [
+    { slug: 'tornadus-incarnate', nom: 'Boréas Avatar', artId: 641 },
+    { slug: 'tornadus-therian', nom: 'Boréas Totémique', artId: 10019, chance: 0.10 },
+  ],
+  642: [
+    { slug: 'thundurus-incarnate', nom: 'Fulguris Avatar', artId: 642 },
+    { slug: 'thundurus-therian', nom: 'Fulguris Totémique', artId: 10020, chance: 0.10 },
+  ],
+  645: [
+    { slug: 'landorus-incarnate', nom: 'Démétéros Avatar', artId: 645 },
+    { slug: 'landorus-therian', nom: 'Démétéros Totémique', artId: 10021, chance: 0.10 },
+  ],
+  646: [
+    { slug: 'kyurem', nom: 'Kyurem', artId: 646 },
+    { slug: 'kyurem-black', nom: 'Kyurem Noir', artId: 10022, chance: 0.05 },
+    { slug: 'kyurem-white', nom: 'Kyurem Blanc', artId: 10023, chance: 0.05 },
+  ],
+  647: [
+    { slug: 'keldeo-ordinary', nom: 'Keldeo Normal', artId: 647 },
+    { slug: 'keldeo-resolute', nom: 'Keldeo Décidé', artId: 10024, chance: 0.10 },
+  ],
+  648: [
+    { slug: 'meloetta-aria', nom: 'Meloetta Chant', artId: 648 },
+    { slug: 'meloetta-pirouette', nom: 'Meloetta Danse', artId: 10018, chance: 0.10 },
   ],
 };
 
@@ -313,16 +415,48 @@ const FORMDEX_EXCLUDED_IDS = new Set([UNOWN_ID]);
 /* ════════════════════════════════════════════════
    GÉNÉRATIONS
 ════════════════════════════════════════════════ */
-// Tout le fichier lit GENERATIONS et POKEDEX_TOTAL : ouvrir une génération, c'est
-// une ligne ici.
-const GENERATIONS = [
+// Tout le fichier lit GENERATIONS et POKEDEX_TOTAL, recalculés par
+// applyGen5Visibility() : rien ne doit les capturer dans une const au chargement.
+const ALL_GENERATIONS = [
   { id: 1, label: 'Génération 1', shortLabel: 'Gen 1', start: 1,   end: 151 },
   { id: 2, label: 'Génération 2', shortLabel: 'Gen 2', start: 152, end: 251 },
   { id: 3, label: 'Génération 3', shortLabel: 'Gen 3', start: 252, end: 386 },
   { id: 4, label: 'Génération 4', shortLabel: 'Gen 4', start: 387, end: 493 },
+  { id: 5, label: 'Génération 5', shortLabel: 'Gen 5', start: 494, end: 649 },
 ];
 
-const POKEDEX_TOTAL = GENERATIONS[GENERATIONS.length - 1].end;
+const GEN5_ID = 5;
+
+// Par défaut la Gen 5 est cachée : un échec de la vérification la laisse fermée.
+let GENERATIONS   = ALL_GENERATIONS.filter(g => g.id !== GEN5_ID);
+let POKEDEX_TOTAL = GENERATIONS[GENERATIONS.length - 1].end;
+
+// Seul point où la visibilité se décide. Les boutons portent data-gen5.
+function applyGen5Visibility(unlocked) {
+  GENERATIONS   = unlocked ? ALL_GENERATIONS : ALL_GENERATIONS.filter(g => g.id !== GEN5_ID);
+  POKEDEX_TOTAL = GENERATIONS[GENERATIONS.length - 1].end;
+
+  document.querySelectorAll('[data-gen5]').forEach(el => { el.hidden = !unlocked; });
+  document.getElementById('stat-total').textContent = POKEDEX_TOTAL;
+}
+
+function isExcludedUser(login, name = '') {
+  return [login, name].some(v => EXCLUDED_USER_NAMES.includes(String(v || '').toLowerCase()));
+}
+
+// La communauté ouvre la Gen 5 quand elle possède toutes les Gen 1-4 hors Arceus, qui
+// ne sort jamais en spawn naturel : l'avoir ne remplace pas un manquant. Les captures
+// des comptes exclus ne comptent pas, comme en Communauté.
+function hasCommunityUnlockedGen5(rows) {
+  const owned = new Set(
+    rows.filter(r => !isExcludedUser(r.user_login, r.user_name)).map(r => Number(r.pokemon_id))
+  );
+  const gen5Start = ALL_GENERATIONS.find(g => g.id === GEN5_ID).start;
+  for (let id = 1; id < gen5Start; id++) {
+    if (POKEMON_TIERS[id] !== ARCEUS_TIER && !owned.has(id)) return false;
+  }
+  return true;
+}
 
 function getGenerationTotal(gen) {
   return gen.end - gen.start + 1;
@@ -336,7 +470,7 @@ function getGenBounds(genId) {
     : { min: 1, max: POKEDEX_TOTAL, total: POKEDEX_TOTAL, label: 'Total' };
 }
 
-// La base accepte des ids au-delà du Pokédex affiché : sans ce filtre, « 495 / 493 ».
+// La base accepte des ids au-delà du Pokédex affiché : sans ce filtre, « 651 / 649 ».
 function isInPokedex(id) {
   const numId = Number(id);
   return Number.isInteger(numId) && numId >= 1 && numId <= POKEDEX_TOTAL;
@@ -435,9 +569,9 @@ function pickAllowed(value, allowed, fallback) {
 }
 
 // Une génération inconnue (?gen=9) retombe sur « Toutes » au lieu de vider la grille.
-function pickGen(value) {
+function pickGen(value, generations = GENERATIONS) {
   if (value === 'all') return 'all';
-  return GENERATIONS.some(g => String(g.id) === String(value)) ? String(value) : 'all';
+  return generations.some(g => String(g.id) === String(value)) ? String(value) : 'all';
 }
 
 // Anciens liens : ?filter=shiny voulait dire « possédé en shiny », c'est désormais
@@ -474,6 +608,7 @@ function getUrlState() {
   if (!VALID_VIEWS.includes(view)) return {};
 
   const params = new URLSearchParams(rawQuery || '');
+  // L'URL est lue avant de savoir si la Gen 5 est visible : applyUrlState() retranche.
   const own       = pickFilters(params.get('filter'), params.get('tier'), params.get('variant'), params.get('nomega'));
   const community = pickFilters(params.get('cf'), params.get('ct'), params.get('cv'), params.get('cnm'));
   return {
@@ -482,14 +617,14 @@ function getUrlState() {
     tier:             own.tier,
     variant:          own.variant,
     noMega:           own.noMega,
-    gen:              pickGen(params.get('gen')),
+    gen:              pickGen(params.get('gen'), ALL_GENERATIONS),
     mode:             pickAllowed(params.get('mode'), VALID_MODES, 'normal'),
     search:           params.get('search') || '',
     communityFilter:  community.filter,
     communityTier:    community.tier,
     communityVariant: community.variant,
     communityNoMega:  community.noMega,
-    communityGen:     pickGen(params.get('cg')),
+    communityGen:     pickGen(params.get('cg'), ALL_GENERATIONS),
     communityMode:   pickAllowed(params.get('cm'), VALID_MODES, 'normal'),
     communitySearch: params.get('cs') || '',
   };
@@ -522,10 +657,10 @@ function updateUrlState() {
 function applyUrlState(urlState = getUrlState()) {
   if (!urlState.view) return;
 
-  state.activeGenFilter    = urlState.gen;
+  state.activeGenFilter    = pickGen(urlState.gen);
   state.pokédexMode        = urlState.mode;
   state.searchQuery        = urlState.search.trim().toLowerCase();
-  state.communityGenFilter = urlState.communityGen;
+  state.communityGenFilter = pickGen(urlState.communityGen);
   state.communityMode      = urlState.communityMode;
   state.communitySearch    = urlState.communitySearch.trim().toLowerCase();
   setStatusFilter('own', urlState.filter);
@@ -563,6 +698,8 @@ function switchToPage(page) {
   document.querySelectorAll('.nav-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.page === page);
   });
+  syncNavMenuLabel();
+  closeNavMenu();
 
   document.getElementById('view-pokedex').style.display   = page === 'pokedex'     ? 'block' : 'none';
   document.getElementById('view-community').style.display = page === 'communauté'  ? 'block' : 'none';
@@ -727,10 +864,11 @@ async function fetchCaptures(userLogin) {
   );
 }
 
+// Renvoie aussi l'état du verrou Gen 5 : même table, inutile de la télécharger deux fois.
 async function fetchGlobalStats() {
   try {
     const rows = await fetchAllSupabaseRows(
-      `${CONFIG.supabase.url}/rest/v1/captures?select=user_login,user_name`,
+      `${CONFIG.supabase.url}/rest/v1/captures?select=user_login,user_name,pokemon_id`,
       {
         'apikey': CONFIG.supabase.key,
         'Authorization': `Bearer ${CONFIG.supabase.key}`,
@@ -744,9 +882,11 @@ async function fetchGlobalStats() {
 
     document.getElementById('stat-trainers').textContent = trainers;
     document.getElementById('stat-captures').textContent = filteredRows.length;
+    return hasCommunityUnlockedGen5(rows);
   } catch (e) {
     // Les compteurs restent sur "—" plutôt que d'afficher un chiffre faux
     console.error('Statistiques globales indisponibles', e);
+    return false;
   }
 }
 
@@ -1567,6 +1707,7 @@ function syncPokedexMode() {
 
 function renderGrid() {
   syncPokedexMode();
+  syncFilterToggle('own');
 
   if (state.pokédexMode === 'unown') {
     _renderUnownGrid({
@@ -1815,6 +1956,80 @@ function trapFocus(element) {
   };
   element.addEventListener('keydown', element._trapHandler);
 }
+
+// ─── Menu de navigation (petits écrans) ───────
+// Au-dessus de 1100px (section MOBILE de pokedex.css) la liste est toujours dépliée et le
+// bouton masqué : ces fonctions n'y ont aucun effet visible.
+function setNavMenuOpen(open) {
+  document.getElementById('header-nav-list').classList.toggle('open', open);
+  document.getElementById('nav-menu-btn').setAttribute('aria-expanded', String(open));
+}
+
+function closeNavMenu() { setNavMenuOpen(false); }
+
+function syncNavMenuLabel() {
+  const active = document.querySelector('.nav-btn[data-page].active');
+  if (active) document.getElementById('nav-menu-label').textContent = active.textContent;
+}
+
+document.getElementById('nav-menu-btn').addEventListener('click', () => {
+  setNavMenuOpen(!document.getElementById('header-nav-list').classList.contains('open'));
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.header-nav')) closeNavMenu();
+});
+
+// ─── Filtres repliables (petits écrans) ───────
+const FILTER_PANELS = {
+  own:       { view: 'view-pokedex',   gen: 'activeGenFilter',    mode: 'pokédexMode' },
+  community: { view: 'view-community', gen: 'communityGenFilter', mode: 'communityMode' },
+};
+
+// Les filtres repliés restent actifs : leur nombre s'affiche sur le bouton, sinon une
+// grille réduite n'aurait aucune explication visible.
+function countActiveFilters(scope) {
+  const { gen, mode } = FILTER_PANELS[scope];
+  return [
+    state[mode] !== 'form' && state[gen] !== 'all',   // sans effet au Formdex
+    state[FILTER_SCOPES[scope].key]  !== 'all',
+    state[TIER_SCOPES[scope].key]    !== 'all',
+    state[VARIANT_SCOPES[scope].key] !== 'all',
+    state[NO_MEGA_SCOPES[scope].key],
+  ].filter(Boolean).length;
+}
+
+function syncFilterToggle(scope) {
+  const btn   = document.querySelector(`[data-filters-toggle="${scope}"]`);
+  const badge = btn.querySelector('.filters-toggle-count');
+  const count = countActiveFilters(scope);
+  badge.textContent = count;
+  badge.hidden = count === 0;
+  btn.setAttribute('aria-label', count ? `Filtres, ${count} actif${count > 1 ? 's' : ''}` : 'Filtres');
+}
+
+document.querySelectorAll('[data-filters-toggle]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const open = btn.closest('.filters').classList.toggle('open');
+    btn.setAttribute('aria-expanded', String(open));
+  });
+});
+
+// Le bloc Génération rejoint le panneau replié sur mobile et reprend sa bande à lui
+// sur ordinateur. Même requête que la section MOBILE de pokedex.css.
+const mobileFiltersQuery = window.matchMedia('(max-width: 768px)');
+
+function placeGenerationFilters() {
+  for (const { view } of Object.values(FILTER_PANELS)) {
+    const filters = document.querySelector(`#${view} .filters`);
+    const gens    = document.querySelector(`#${view} .generation-filters`);
+    if (mobileFiltersQuery.matches) filters.prepend(gens);
+    else filters.before(gens);
+  }
+}
+
+mobileFiltersQuery.addEventListener('change', placeGenerationFilters);
+placeGenerationFilters();
 
 // ─── Navigation entre les vues ────────────────
 // `[data-page]` exclut #back-to-me-btn, qui est un .nav-btn avec son propre handler
@@ -2138,6 +2353,7 @@ function syncCommunityMode() {
 
 function renderCommunityGrid() {
   syncCommunityMode();
+  syncFilterToggle('community');
 
   if (state.communityMode === 'unown') {
     _renderUnownGrid({
@@ -3384,10 +3600,13 @@ function showLoggedOut(loading) {
   loading.classList.remove('show');
 }
 
+// Promesse du verrou communautaire, posée par init() et relue à la déconnexion.
+let communityGen5Check = Promise.resolve(false);
+
 async function init() {
   const loading = document.getElementById('loading');
 
-  fetchGlobalStats();
+  communityGen5Check = fetchGlobalStats();
 
   // L'état de navigation doit être lu AVANT le nettoyage du fragment OAuth
   const pendingUrlState = getUrlState();
@@ -3396,6 +3615,7 @@ async function init() {
   if (!token) {
     loading.classList.remove('show');
     document.getElementById('page-landing').style.display = 'flex';
+    applyGen5Visibility(await communityGen5Check);
     return;
   }
 
@@ -3411,6 +3631,7 @@ async function init() {
     // Échec d'authentification : le token est invalide, expiré ou révoqué
     console.error(e);
     showLoggedOut(loading);
+    applyGen5Visibility(await communityGen5Check);
     return;
   }
 
@@ -3439,6 +3660,10 @@ async function init() {
     capturesFailed = true;
   }
 
+  // Avant le premier rendu et la lecture de l'URL : sinon la grille changerait de taille
+  // sous les yeux, et un lien ?gen=5 légitime retomberait sur « Toutes ».
+  applyGen5Visibility(isExcludedUser(user.login) || await communityGen5Check);
+
   loading.classList.remove('show');
 
   // Chargés après coup et sans bloquer : une table indisponible doit coûter la ball,
@@ -3462,7 +3687,7 @@ async function init() {
 /* ════════════════════════════════════════════════
    EVENTS
 ════════════════════════════════════════════════ */
-document.getElementById('btn-logout').addEventListener('click', () => {
+async function logout() {
   // Invalide le token côté Twitch, pas seulement dans ce navigateur
   revokeTwitchToken(state.twitchToken);
 
@@ -3473,10 +3698,16 @@ document.getElementById('btn-logout').addEventListener('click', () => {
   state.ownCaptures = [];
   state.adminViewingUser = null;
   selectThrowTrainer('');
+  closeNavMenu();
 
   document.getElementById('page-pokedex').style.display = 'none';
   document.getElementById('page-landing').style.display = 'flex';
-});
+  applyGen5Visibility(await communityGen5Check);
+}
+
+// Deux boutons : celui de l'en-tête, et celui du menu sur petit écran.
+document.getElementById('btn-logout').addEventListener('click', logout);
+document.getElementById('btn-logout-menu').addEventListener('click', logout);
 
 // ─── Recherche de dresseur (« Lancers de balls ») ───
 // Posés une seule fois. Sélection au mousedown : au click, le blur du champ aurait
@@ -3670,7 +3901,7 @@ document.getElementById('modal-overlay').addEventListener('click', e => {
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Escape') { closeModal(); closeNavMenu(); }
 });
 
 document.getElementById('admin-search').addEventListener('input', () => {

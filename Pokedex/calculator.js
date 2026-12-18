@@ -6,28 +6,33 @@
    l'état (state.names).
 
    Le calcul reproduit spawnPokemon() de l'overlay, pour un spawn NATUREL :
-     1. pickTier()            → CONFIG.rates[tier] %
+     1. pickTier()            → rates[tier] / total des taux
      2. tirage uniforme       → parmi les ids du tier dans enabledGenerations
      3. shiny                 → shinyChance (× shinyCharm si gen complétée)
      4. méga, si l'espèce en a → megaChance (× megaCharm si Megadex complété),
                                 puis une forme méga au hasard (X / Y)
-     5. forme, si non méga    → une forme au hasard (pickForm)
+     5. forme, si non méga    → pickForm() : les formes à `chance` d'abord, les
+                                autres se partagent le reste à parts égales
    Shiny et méga sont indépendants. Aucune espèce n'a à la fois méga et formes.
 ════════════════════════════════════════════════ */
 
-/* Copie de CONFIG dans Overlay/modules/config.js — à resynchroniser À LA MAIN.
-   Le site ne peut pas charger ce fichier : il est déployé à part, et le config de
-   l'overlay lève sans window.SECRETS. */
-const SPAWN_RULES = {
+/* Secours si les réglages en ligne sont illisibles : relevé du 2026-12-18. Les vraies
+   valeurs viennent d'overlay_settings (page /admin), cf. loadSpawnRules(). */
+const DEFAULT_SPAWN_RULES = {
   rates: { commun: 44, peuCommun: 33, rare: 15, epique: 5, fabuleux: 2, legendaire: 1 },
   shinyChance: 1 / 100,
   megaChance:  1 / 10,
   enabledGenerations:       [1, 2, 3, 4],
-  completedGenerations:     [1, 2],
+  completedGenerations:     [1, 2, 3],
   shinyCharm:               3,
-  completedGenerationsMega: [1, 2],
+  completedGenerationsMega: [1, 2, 3],
   megaCharm:                2,
 };
+
+const SPAWN_RULES_TIMEOUT_MS = 8000;
+
+let SPAWN_RULES = DEFAULT_SPAWN_RULES;
+let spawnRulesOffline = false;   // dernière lecture en échec : signalé sous les résultats
 
 const CALC_DEFAULT_ID = 6;   // Dracaufeu : charmes, méga X / Y — tout ce que l'outil sait montrer
 
@@ -39,9 +44,63 @@ const calcState = {
 
 let calcWired = false;
 
+/* ─── Réglages en ligne ──────────────────────── */
+/* Mêmes contrôles qu'applyOverlaySettings() : l'overlay garde sa valeur locale pour une
+   clé invalide, le calculateur doit faire pareil. Renvoie un nouvel objet. */
+function mergeSpawnRules(settings) {
+  const isNumber  = v => typeof v === 'number' && Number.isFinite(v);
+  const isChance  = v => isNumber(v) && v > 0 && v <= 1;
+  const isCharm   = v => isNumber(v) && v >= 1;
+  const isGenList = v => Array.isArray(v) && v.every(g => ALL_GENERATIONS.some(gen => gen.id === g));
+  const tiers     = Object.keys(DEFAULT_SPAWN_RULES.rates);
+
+  const checks = {
+    shinyChance: isChance,
+    megaChance:  isChance,
+    shinyCharm:  isCharm,
+    megaCharm:   isCharm,
+    enabledGenerations:       v => isGenList(v) && v.length > 0,
+    completedGenerations:     isGenList,
+    completedGenerationsMega: isGenList,
+    rates: v => !!v && typeof v === 'object'
+             && tiers.every(t => isNumber(v[t]) && v[t] >= 0)
+             && tiers.some(t => v[t] > 0),
+  };
+
+  const valid = Object.entries(checks)
+    .filter(([key, isValid]) => isValid(settings?.[key]))
+    .map(([key]) => [key, settings[key]]);
+  return { ...DEFAULT_SPAWN_RULES, ...Object.fromEntries(valid) };
+}
+
+// Relu à chaque ouverture de l'onglet. Un échec garde les dernières valeurs connues.
+async function loadSpawnRules() {
+  try {
+    const res = await fetch(`${CONFIG.supabase.url}/rest/v1/overlay_settings?id=eq.1&select=settings`, {
+      headers: {
+        'apikey':        CONFIG.supabase.key,
+        'Authorization': `Bearer ${CONFIG.supabase.key}`,
+      },
+      signal: AbortSignal.timeout(SPAWN_RULES_TIMEOUT_MS),
+    });
+    if (!res.ok) throw new Error(`Supabase ${res.status} sur overlay_settings`);
+
+    const [row] = await res.json();
+    if (!row?.settings) throw new Error('overlay_settings est vide');
+
+    SPAWN_RULES = mergeSpawnRules(row.settings);
+    spawnRulesOffline = false;
+  } catch (e) {
+    console.warn('Réglages de spawn illisibles — dernières valeurs connues conservées', e);
+    spawnRulesOffline = true;
+  }
+}
+
 /* ─── Modèle ─────────────────────────────────── */
+// ALL_GENERATIONS et non GENERATIONS : une Gen 5 encore cachée sur le site mais active
+// dans l'overlay partage déjà les tirages.
 function getGenerationOf(id) {
-  return GENERATIONS.find(g => id >= g.start && id <= g.end)?.id ?? null;
+  return ALL_GENERATIONS.find(g => id >= g.start && id <= g.end)?.id ?? null;
 }
 
 // Nombre d'ids que getAvailableIdsForTier() peut tirer pour ce palier.
@@ -51,12 +110,19 @@ function countSpawnableIds(tier) {
     .length;
 }
 
+// Part des spawns qui revient à un palier, entre 0 et 1. Comme pickTier() : les taux sont
+// des proportions, /admin n'impose pas un total de 100. 0 pour Arceus, absent de rates.
+function tierSpawnChance(tier) {
+  const total = Object.values(SPAWN_RULES.rates).reduce((sum, rate) => sum + rate, 0);
+  return (SPAWN_RULES.rates[tier] || 0) / total;
+}
+
 // 0 pour Arceus (absent de CONFIG.rates) et pour une génération non activée.
 function speciesSpawnChance(id) {
   const tier = POKEMON_TIERS[id];
-  const rate = SPAWN_RULES.rates[tier];
+  const rate = tierSpawnChance(tier);
   if (!rate || !SPAWN_RULES.enabledGenerations.includes(getGenerationOf(id))) return 0;
-  return rate / 100 / countSpawnableIds(tier);
+  return rate / countSpawnableIds(tier);
 }
 
 function hasShinyCharm(id) {
@@ -68,7 +134,7 @@ function hasMegaCharm(id) {
 }
 
 function shinyChanceFor(id) {
-  return SPAWN_RULES.shinyChance * (hasShinyCharm(id) ? SPAWN_RULES.shinyCharm : 1);
+  return Math.min(1, SPAWN_RULES.shinyChance * (hasShinyCharm(id) ? SPAWN_RULES.shinyCharm : 1));
 }
 
 function getMegaForms(id) {
@@ -79,7 +145,7 @@ function getMegaForms(id) {
 
 function megaChanceFor(id) {
   if (!getMegaForms(id).length) return 0;
-  return SPAWN_RULES.megaChance * (hasMegaCharm(id) ? SPAWN_RULES.megaCharm : 1);
+  return Math.min(1, SPAWN_RULES.megaChance * (hasMegaCharm(id) ? SPAWN_RULES.megaCharm : 1));
 }
 
 // Zarbi n'est pas dans le POKEMON_FORMS du site (il a son Zarbidex) : on le rajoute ici.
@@ -88,6 +154,16 @@ function getAltForms(id) {
     return UNOWN_FORMS.map(f => ({ slug: f.slug, nom: `Zarbi ${f.label}` }));
   }
   return POKEMON_FORMS[id] || [];
+}
+
+// Probabilité qu'un spawn de l'espèce sorte sous cette forme, comme pickForm().
+function formChanceFor(forms, slug) {
+  const form = forms.find(f => f.slug === slug);
+  if (!form) return 0;
+  if (form.chance) return form.chance;
+
+  const reserved = forms.reduce((sum, f) => sum + (f.chance || 0), 0);
+  return (1 - reserved) / forms.filter(f => !f.chance).length;
 }
 
 /* Variantes sélectionnables, au sens de la clé de capture. `kind` dit comment
@@ -118,7 +194,7 @@ function computeSpawnOdds(id, { shiny = false, variantSlug = '' } = {}) {
     const isMegaSlug = megas.some(m => m.slug === variantSlug);
     variantFactor = isMegaSlug ? pMega / megas.length : 1 - pMega;
   } else if (forms.length) {
-    variantFactor = 1 / forms.length;
+    variantFactor = formChanceFor(forms, variantSlug);
   }
 
   return {
@@ -250,18 +326,21 @@ function renderCalcNotes(id) {
   const gen = getGenerationOf(id);
   const tier = POKEMON_TIERS[id];
 
-  if (!SPAWN_RULES.rates[tier]) {
+  if (!tierSpawnChance(tier)) {
     notes.push('N’apparaît jamais dans le cycle naturel : uniquement par spawn forcé.');
   } else if (!SPAWN_RULES.enabledGenerations.includes(gen)) {
     notes.push(`La Génération ${gen} n’est pas encore ouverte aux spawns naturels.`);
   } else {
-    notes.push(`${TIER_LABELS[tier]} : ${SPAWN_RULES.rates[tier]} % des spawns, partagés entre ${countSpawnableIds(tier)} Pokémon.`);
+    notes.push(`${TIER_LABELS[tier]} : ${formatPercent(tierSpawnChance(tier))} des spawns, partagés entre ${countSpawnableIds(tier)} Pokémon.`);
   }
   if (hasShinyCharm(id)) {
     notes.push(`Charme Chroma actif (Génération ${gen} complétée) : chance de shiny ×${SPAWN_RULES.shinyCharm}.`);
   }
   if (getMegaForms(id).length && hasMegaCharm(id)) {
     notes.push(`Charme Méga actif (Megadex Gen ${gen} complété) : chance de méga ×${SPAWN_RULES.megaCharm}.`);
+  }
+  if (spawnRulesOffline) {
+    notes.push('Réglages en ligne indisponibles : chances calculées avec les derniers réglages connus.');
   }
   return notes.map(n => `<li>${escapeHtml(n)}</li>`).join('');
 }
@@ -344,4 +423,6 @@ function initCalculator() {
   }
   fillCalcDatalist();
   renderCalculator();
+  // Affichage immédiat, corrigé si les réglages en ligne ont changé.
+  loadSpawnRules().then(renderCalculator);
 }
